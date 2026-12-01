@@ -9,7 +9,7 @@ import { db } from "@/db";
 import { adminSession } from "@/db/schema";
 import { clientIp } from "./client-ip";
 import { env } from "./env";
-import { THROTTLE, clearAttempts, registerAttempt } from "./login-throttle";
+import { RULES, clearAttempts, registerAttempt } from "./throttle";
 
 /**
  * The admin account is separate from attendee accounts: one username and
@@ -46,9 +46,9 @@ export async function signInAdmin(username: string, password: string): Promise<A
   if (!adminLoginEnabled()) return "disabled";
 
   const h = await headers();
-  const ip = `ip:${clientIp(h)}`;
-  const withinClient = await registerAttempt(db, ip, THROTTLE.perClient);
-  const withinGlobal = await registerAttempt(db, "global", THROTTLE.global);
+  const ip = `admin:${clientIp(h)}`;
+  const withinClient = await registerAttempt(db, ip, RULES.adminPerClient);
+  const withinGlobal = await registerAttempt(db, "admin:*", RULES.adminGlobal);
   if (!withinClient || !withinGlobal) {
     console.warn(`[admin] sign-in throttled for ${ip}`);
     return "throttled";

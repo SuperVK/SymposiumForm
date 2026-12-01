@@ -66,18 +66,13 @@ export function authErrorMessage(error: AuthError, fallback = "Something went wr
     case "INVALID_EMAIL_OR_PASSWORD":
       return "Incorrect email or password.";
     case "EMAIL_NOT_VERIFIED":
-      return "Please confirm your email first. We've sent you a new link.";
-    case "USER_ALREADY_EXISTS":
-    case "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL":
-      return "An account with this email already exists. Sign in instead.";
+      return "Your account is not activated yet. Use “Forgot?” to get a link that activates it.";
     case "PASSWORD_TOO_SHORT":
       return "Password must be at least 10 characters.";
     case "PASSWORD_TOO_LONG":
       return "Password is too long.";
     case "INVALID_TOKEN":
       return "This link is invalid or has expired.";
-    case "INVALID_INVITE":
-      return "This invite link is invalid or has expired. Ask the organisers for a new one.";
   }
   if (error.status === 403 && error.message) return error.message;
   return fallback;

@@ -3,12 +3,17 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
+import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
+import { IP_ADDRESS_OPTIONS } from "./client-ip";
 import { EVENT } from "./event";
 import { env } from "./env";
 import { consumeInvite } from "./invites";
 import { sendInBackground } from "./mail";
+
+/** Display names: one line, no control characters, at most 100 characters. */
+export const cleanName = (name: string) => name.replace(/[\p{Cc}\s]+/gu, " ").trim().slice(0, 100);
 
 export const auth = betterAuth({
   appName: EVENT.name,
@@ -26,6 +31,13 @@ export const auth = betterAuth({
     },
   }),
 
+  // Accounts are created only by the join Server Action (src/app/(auth)/join/[token]/actions.ts).
+  // It never takes a password: the account gets one through the emailed set-password link,
+  // which also proves the address. A password chosen before that would let whoever typed
+  // someone else's address keep a working login once the real owner activates the account.
+  // Nothing in the app edits profiles, so /update-user is off as well.
+  disabledPaths: ["/sign-up/email", "/send-verification-email", "/verify-email", "/update-user"],
+
   emailAndPassword: {
     enabled: true,
     requireEmailVerification: true,
@@ -34,33 +46,27 @@ export const auth = betterAuth({
     maxPasswordLength: 128,
     resetPasswordTokenExpiresIn: 60 * 60,
     revokeSessionsOnPasswordReset: true,
-    onExistingUserSignUp: async ({ user }) => {
-      sendInBackground({
-        to: user.email,
-        subject: `Your ${EVENT.name} account`,
-        text: `Hi ${user.name},\n\nSomeone tried to create a new account with this email address, but you already have one. Sign in at ${env.BETTER_AUTH_URL}/login, or reset your password at ${env.BETTER_AUTH_URL}/forgot-password.\n\nIf this wasn't you, you can ignore this email.`,
-      });
-    },
+    // No names in emails: before activation, the name is whatever the person using the invite typed.
     sendResetPassword: async ({ user, url }) => {
-      sendInBackground({
-        to: user.email,
-        subject: `Reset your password – ${EVENT.name}`,
-        text: `Hi ${user.name},\n\nUse the link below to choose a new password. It expires in one hour.\n\n${url}\n\nIf you did not request this, you can ignore this email.`,
-      });
+      sendInBackground(
+        user.emailVerified
+          ? {
+              to: user.email,
+              subject: `Reset your password – ${EVENT.name}`,
+              text: `Hi,\n\nUse the link below to choose a new password. It expires in one hour.\n\n${url}\n\nIf you did not request this, you can ignore this email.`,
+            }
+          : {
+              to: user.email,
+              subject: `Activate your account – ${EVENT.name}`,
+              text: `Hi,\n\nUse the link below to choose a password and activate your ${EVENT.name} account. It expires in one hour.\n\n${url}\n\nIf you did not create an account, you can ignore this email.`,
+            },
+      );
     },
-  },
-
-  emailVerification: {
-    sendOnSignUp: true,
-    sendOnSignIn: true,
-    autoSignInAfterVerification: true,
-    expiresIn: 60 * 60 * 24,
-    sendVerificationEmail: async ({ user, url }) => {
-      sendInBackground({
-        to: user.email,
-        subject: `Confirm your email – ${EVENT.name}`,
-        text: `Hi ${user.name},\n\nConfirm your email address to activate your account:\n\n${url}\n\nIf you did not create an account, you can ignore this email.`,
-      });
+    // The link reached this mailbox, so following it proves the address.
+    onPasswordReset: async ({ user }) => {
+      if (!user.emailVerified) {
+        await db.update(schema.user).set({ emailVerified: true }).where(eq(schema.user.id, user.id));
+      }
     },
   },
 
@@ -81,19 +87,16 @@ export const auth = betterAuth({
     max: 60,
     customRules: {
       "/sign-in/email": { window: 60, max: 5 },
-      "/sign-up/email": { window: 60 * 10, max: 5 },
       "/request-password-reset": { window: 60 * 10, max: 3 },
       "/forget-password": { window: 60 * 10, max: 3 },
       "/reset-password": { window: 60 * 10, max: 5 },
-      "/send-verification-email": { window: 60 * 10, max: 3 },
     },
   },
 
   advanced: {
     useSecureCookies: env.NODE_ENV === "production",
     cookiePrefix: "symposium",
-    // Traefik on the GEWIS cluster sets a trustworthy X-Real-Ip (see src/lib/client-ip.ts).
-    ipAddress: { ipAddressHeaders: ["x-real-ip", "x-forwarded-for"] },
+    ipAddress: IP_ADDRESS_OPTIONS,
   },
 
   databaseHooks: {
@@ -110,7 +113,7 @@ export const auth = betterAuth({
             });
           }
           return {
-            data: { ...user, email: user.email.trim().toLowerCase(), name: user.name.trim().slice(0, 100) },
+            data: { ...user, email: user.email.trim().toLowerCase(), name: cleanName(user.name), image: null },
           };
         },
       },

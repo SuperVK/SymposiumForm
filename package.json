@@ -51,6 +51,11 @@
     "typescript": "^5",
     "vitest": "^5.1.1"
   },
+  "overrides": {
+    "@esbuild-kit/core-utils": {
+      "esbuild": "$esbuild"
+    }
+  },
   "engines": {
     "node": ">=22"
   }

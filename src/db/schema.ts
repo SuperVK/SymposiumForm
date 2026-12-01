@@ -164,8 +164,8 @@ export const adminSession = pgTable("admin_session", {
   userAgent: text("user_agent"),
 });
 
-/** Failed admin sign-ins per client (and one global key), per fixed window. */
-export const adminLoginAttempt = pgTable("admin_login_attempt", {
+/** Attempt counters per key and fixed window: admin sign-ins and invite sign-ups (src/lib/throttle.ts). */
+export const throttle = pgTable("throttle", {
   key: text("key").primaryKey(),
   count: integer("count").notNull(),
   windowStart: bigint("window_start", { mode: "number" }).notNull(),

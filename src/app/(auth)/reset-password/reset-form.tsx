@@ -28,25 +28,25 @@ export function ResetPasswordForm({ token }: { token: string }) {
 
   if (done) {
     return (
-      <AuthCard title="Password updated">
-        <FormAlert status="success">You can now sign in with your new password.</FormAlert>
+      <AuthCard title="Password saved">
+        <FormAlert status="success">You can now sign in with your password.</FormAlert>
         <TextLink href="/login">Sign in</TextLink>
       </AuthCard>
     );
   }
 
   return (
-    <AuthCard title="Choose a new password" footer={<TextLink href="/login">Back to sign in</TextLink>}>
+    <AuthCard title="Choose a password" footer={<TextLink href="/login">Back to sign in</TextLink>}>
       <Form className="flex flex-col gap-4" onSubmit={onSubmit}>
         {error && <FormAlert>{error}</FormAlert>}
         <TextField isRequired name="password" type="password" autoComplete="new-password" minLength={10} maxLength={128}>
-          <Label>New password</Label>
+          <Label>Password</Label>
           <Input />
           <Description>At least 10 characters.</Description>
           <FieldError />
         </TextField>
         <Button type="submit" fullWidth isPending={pending} className="mt-2">
-          Update password
+          Save password
         </Button>
       </Form>
     </AuthCard>

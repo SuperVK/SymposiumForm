@@ -6,7 +6,7 @@ import { useState } from "react";
 import { AuthCard, FormAlert, TextLink, authErrorMessage } from "@/components/auth-ui";
 import { authClient } from "@/lib/auth-client";
 
-export function LoginForm({ notice }: { notice?: string }) {
+export function LoginForm() {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -38,7 +38,7 @@ export function LoginForm({ notice }: { notice?: string }) {
       footer="No account yet? Use the link from your invitation email."
     >
       <Form className="flex flex-col gap-4" onSubmit={onSubmit}>
-        {(error || notice) && <FormAlert>{error ?? notice}</FormAlert>}
+        {error && <FormAlert>{error}</FormAlert>}
 
         <TextField isRequired name="email" type="email" autoComplete="username">
           <Label>Email</Label>
