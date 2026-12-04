@@ -11,7 +11,7 @@ Based on `GEWIS/infra`, `GEWIS/k8s-apps`, `GEWIS/cbc-deployments` and `GEWIS/gel
 | Our responsibility | Only a deploy folder in this repo. `infra` and `k8s-apps` belong to the CBC, but PRs there are welcome. |
 | Database | The CBC recommends the **old** Postgres server (most apps still run there), debuggable through `pgadmin.gewis.nl`. The cluster Postgres works and is backed up, but has no debugging interface yet. |
 | SMTP | A service account on `smtp.gewis.nl` with send rights on `lustrumsymposium@gewis.nl`. The login user differs from the sender address. |
-| Hostname | `symposium.gewis.nl`. DNS is handled by the CBC. |
+| Hostname | `symposium.gewis.nl`. external-dns creates the record from the IngressRoute annotation `external-dns.alpha.kubernetes.io/target: waf.gewis.nl`. |
 | Environments | Production only (`symposium-prod`). |
 | Sealing secrets | The sealing certificate is at `https://sealed-secrets.gewis.nl/v1/cert.pem` (campus Wi-Fi or eduVPN only). |
 | Team access | The CBC arranges Kite/kubectl access to the namespace. |
