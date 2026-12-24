@@ -8,7 +8,7 @@ Based on `GEWIS/infra`, `GEWIS/k8s-apps`, `GEWIS/cbc-deployments` and `GEWIS/gel
 | --- | --- |
 | Template | Follow `gelift-tracker`. No committee folder needed; the CBC may add a "misc" folder later. |
 | Repository and image | `ZiineZ/SymposiumForm` and an image on the personal GHCR are fine. |
-| Our responsibility | Only a deploy folder in this repo. `infra` and `k8s-apps` belong to the CBC, but PRs there are welcome. |
+| Our responsibility | Code and image live in `ZiineZ/SymposiumForm`; Kubernetes manifests live in `GEWIS/misc-deployments/symposium`. `infra` and `k8s-apps` belong to the CBC, but PRs there are welcome. |
 | Database | The CBC recommends the **old** Postgres server (most apps still run there), debuggable through `pgadmin.gewis.nl`. The cluster Postgres works and is backed up, but has no debugging interface yet. |
 | SMTP | A service account on `smtp.gewis.nl` with send rights on `lustrumsymposium@gewis.nl`. The login user differs from the sender address. |
 | Hostname | `symposium.gewis.nl`. external-dns creates the record from the IngressRoute annotation `external-dns.alpha.kubernetes.io/target: waf.gewis.nl`. |
@@ -29,7 +29,7 @@ Based on `GEWIS/infra`, `GEWIS/k8s-apps`, `GEWIS/cbc-deployments` and `GEWIS/gel
 
 - **Cluster:** a 3-node Talos Kubernetes cluster, managed by the CBC through Flux (GitOps). Ingress is Traefik with a cert-manager wildcard certificate for `*.gewis.nl`.
 - **Registering an app:** a folder in `GEWIS/k8s-apps` with `source.yaml` (a Flux `GitRepository` pointing at the app's repo), `prod.yaml` (a Flux `Kustomization` with the manifest path and `targetNamespace`) and `rbac-prod/` (a scoped `app-deployer` Role). The CBC adds this; we can send it as a PR.
-- **Manifests:** live in the app's repo. Flux applies them as `app-deployer`, which may create deployments, services, configmaps, secrets, PVCs, jobs/cronjobs, Traefik `IngressRoute`/`Middleware`, `SealedSecret`, `SecretStore`/`ExternalSecret`, certificates, HPA, PDB and NetworkPolicy.
+- **Manifests:** live in `GEWIS/misc-deployments`; the app repo keeps code and the container image. Flux applies them as `app-deployer`, which may create deployments, services, configmaps, secrets, PVCs, jobs/cronjobs, Traefik `IngressRoute`/`Middleware`, `SealedSecret`, `SecretStore`/`ExternalSecret`, certificates, HPA, PDB and NetworkPolicy.
 - **Pod security:** Talos enforces the PSA `baseline` profile, so no hostPath volumes or privileged containers.
 
 ## Sign-ups
@@ -42,10 +42,9 @@ GEWIS's privacy policy does not allow sharing the sign-up emails through the rad
 - **Mail:** `SMTP_USER` is the service account, `MAIL_FROM` is `lustrumsymposium@gewis.nl` (set in the overlay).
 - **Container:** standalone Next.js image on GHCR, non-root, read-only root filesystem; `/api/health` and `/api/ready` probes.
 - **Migrations:** the `migrate` init container runs `node dist/migrate.mjs` before each new pod.
-- **Manifests:** `deploy/kustomize` (base + `overlays/production`), with the IngressRoute for `symposium.gewis.nl` and a sealing script. See `deploy/kustomize/README.md`.
+- **Manifests:** `GEWIS/misc-deployments/symposium` (base + `overlays/production`), with the IngressRoute for `symposium.gewis.nl` and a sealing script. See `symposium/README.md` there.
 
 ## Still to do
 
 - Fill in and seal the secrets once the CBC has sent the database and SMTP credentials.
 - Make the GHCR package public.
-- PR to `GEWIS/k8s-apps` registering `deploy/kustomize/overlays/production` with `targetNamespace: symposium-prod`.

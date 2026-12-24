@@ -47,6 +47,3 @@ next-env.d.ts
 # bundled scripts for the container image
 /dist/
 
-# plain-text Kubernetes secrets and sealing cert
-/deploy/kustomize/secrets/symposium-secrets.yaml
-/deploy/kustomize/secrets/cert.pem

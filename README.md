@@ -75,7 +75,7 @@ In production the app refuses to start without `DATABASE_URL`, `SMTP_HOST` and a
   - `node server.js` starts the app.
   - `node dist/migrate.mjs` applies migrations.
   - `/api/health` (liveness) and `/api/ready` (database reachable) are the probes.
-- **Manifests:** [`deploy/kustomize`](deploy/kustomize/README.md), with the steps for sealing secrets and releasing.
+- **Manifests:** [`GEWIS/misc-deployments/symposium`](https://github.com/GEWIS/misc-deployments/tree/main/symposium), with the steps for sealing secrets and releasing.
 - **Agreements with the CBC:** [`docs/gewis-deployment.md`](docs/gewis-deployment.md).
 
 ### Vercel (temporary preview)
